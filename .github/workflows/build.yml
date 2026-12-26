@@ -13,6 +13,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write # Qlty coverage upload (OIDC)
 
 jobs:
   build:
@@ -58,7 +59,13 @@ jobs:
         env:
           DOC_PATHS_REQUIRE_GENERATED: "1"
       - name: Test
-        run: pnpm run test:run
+        run: pnpm exec vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov
+      - name: Upload coverage to Qlty
+        if: ${{ !github.event.pull_request.head.repo.fork }}
+        uses: qltysh/qlty-action/coverage@v2
+        with:
+          oidc: true
+          files: coverage/lcov.info
       - name: Build
         run: |
           set -o pipefail
